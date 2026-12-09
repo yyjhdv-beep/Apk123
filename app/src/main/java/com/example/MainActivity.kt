@@ -34,8 +34,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,14 +59,18 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.model.AppLanguage
 import com.example.model.OpenVpnProfile
 import com.example.model.TunnelStage
 import com.example.ui.MainViewModel
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.resolveStrings
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.OpenVpnManagerScreen
 import com.example.ui.screens.ScannerScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.AetherStTheme
+import java.util.Locale
 import kotlinx.serialization.Serializable
 
 @Serializable data object DashboardRoute
@@ -85,7 +92,11 @@ class MainActivity : ComponentActivity() {
     setContent {
       val viewModel: MainViewModel = viewModel()
       val state by viewModel.uiState.collectAsStateWithLifecycle()
-      AetherStTheme(darkTheme = state.settings.darkTheme) {
+      val strings = resolveStrings(state.settings.language, Locale.getDefault().language)
+      AetherStTheme(
+        darkTheme = state.settings.darkTheme,
+        strings = strings,
+      ) {
         AetherStAppShell(viewModel = viewModel)
       }
     }
@@ -95,6 +106,7 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AetherStAppShell(viewModel: MainViewModel) {
+  val strings = LocalAppStrings.current
   val context = LocalContext.current
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val navController = rememberNavController()
@@ -146,10 +158,10 @@ fun AetherStAppShell(viewModel: MainViewModel) {
 
   val navItems =
     listOf(
-      NavDestinationItem(DashboardRoute, "Dashboard", Icons.Filled.Dashboard, "nav_dashboard"),
-      NavDestinationItem(OpenVpnRoute, "OpenVPN", Icons.Filled.VpnKey, "nav_openvpn"),
-      NavDestinationItem(ScannerRoute, "Scanner", Icons.Filled.Radar, "nav_scanner"),
-      NavDestinationItem(SettingsRoute, "Settings", Icons.Filled.Settings, "nav_settings"),
+      NavDestinationItem(DashboardRoute, strings.navDashboard, Icons.Filled.Dashboard, "nav_dashboard"),
+      NavDestinationItem(OpenVpnRoute, strings.navOpenVpn, Icons.Filled.VpnKey, "nav_openvpn"),
+      NavDestinationItem(ScannerRoute, strings.navScanner, Icons.Filled.Radar, "nav_scanner"),
+      NavDestinationItem(SettingsRoute, strings.navSettings, Icons.Filled.Settings, "nav_settings"),
     )
 
   val backStackEntry by navController.currentBackStackEntryAsState()
@@ -173,9 +185,27 @@ fun AetherStAppShell(viewModel: MainViewModel) {
         TopAppBar(
           title = {
             Text(
-              text = "AetherST OpenVPN Chain",
+              text = strings.appTitle,
               style = MaterialTheme.typography.titleLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
+          },
+          actions = {
+            TextButton(
+              onClick = {
+                val nextLang =
+                  if (strings.isPersian) AppLanguage.ENGLISH else AppLanguage.PERSIAN
+                viewModel.selectLanguage(nextLang)
+              },
+              modifier = Modifier.minimumInteractiveComponentSize().testTag("quick_language_toggle"),
+            ) {
+              Text(
+                text = if (strings.isPersian) "EN" else "فارسی",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
           },
           colors =
             TopAppBarDefaults.topAppBarColors(
@@ -192,7 +222,7 @@ fun AetherStAppShell(viewModel: MainViewModel) {
                 selected = selected,
                 onClick = { navigateTab(item.route) },
                 icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label) },
+                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag(item.testTag),
               )
             }
@@ -209,7 +239,7 @@ fun AetherStAppShell(viewModel: MainViewModel) {
                 selected = selected,
                 onClick = { navigateTab(item.route) },
                 icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label) },
+                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag(item.testTag),
               )
             }

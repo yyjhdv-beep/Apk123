@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Public
@@ -51,7 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -60,8 +63,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.IpVerificationResult
 import com.example.model.OpenVpnChainMode
+import com.example.model.SpeedSample
+import com.example.model.TorChainMode
 import com.example.model.TunnelStage
 import com.example.model.TunnelTelemetry
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalAetherStatusColors
 
 @Composable
@@ -86,6 +92,7 @@ fun TunnelPowerHero(
   onToggleConnect: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   val accentColor by animateColorAsState(
     targetValue = statusColorForStage(telemetry.stage),
     animationSpec = tween(300),
@@ -113,18 +120,7 @@ fun TunnelPowerHero(
     label = "sweep",
   )
 
-  val headlineText =
-    when (telemetry.stage) {
-      TunnelStage.DISCONNECTED -> "Tunnel Disconnected"
-      TunnelStage.AETHER_CONNECTING -> "Connecting Aether Core"
-      TunnelStage.AETHER_CONNECTED -> "Aether Connected"
-      TunnelStage.OPENVPN_CONNECTING -> "Chaining OpenVPN..."
-      TunnelStage.OPENVPN_CONNECTED -> "OpenVPN Chain Active"
-      TunnelStage.OPENVPN_DISCONNECTED -> "OpenVPN Disconnected"
-      TunnelStage.RECONNECTING -> "Reconnecting Chain..."
-      TunnelStage.KILL_SWITCH_BLOCKING -> "Kill Switch Active"
-      TunnelStage.ERROR -> "Connection Error"
-    }
+  val headlineText = strings.stageHeadline(telemetry.stage)
 
   Box(
     modifier = modifier.fillMaxWidth(),
@@ -190,13 +186,13 @@ fun TunnelPowerHero(
           ) {
             Icon(
               imageVector = Icons.Filled.PowerSettingsNew,
-              contentDescription = if (isActive) "Disconnect VPN" else "Connect VPN",
+              contentDescription = if (isActive) strings.disconnect else strings.connect,
               tint = accentColor,
               modifier = Modifier.size(40.dp),
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-              text = if (isActive) "DISCONNECT" else "CONNECT",
+              text = if (isActive) strings.disconnect else strings.connect,
               style = MaterialTheme.typography.labelLarge,
               color = accentColor,
             )
@@ -215,7 +211,7 @@ fun TunnelPowerHero(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         StatusPill(
-          label = "Aether: ${telemetry.mainTunnelStatus}",
+          label = "${strings.aetherLabel}: ${telemetry.mainTunnelStatus}",
           color =
             if (
               telemetry.stage == TunnelStage.AETHER_CONNECTED ||
@@ -228,7 +224,7 @@ fun TunnelPowerHero(
             },
         )
         StatusPill(
-          label = "OVPN: ${telemetry.openVpnStatus}",
+          label = "${strings.ovpnLabel}: ${telemetry.openVpnStatus}",
           color = accentColor,
         )
       }
@@ -277,6 +273,7 @@ fun ChainTopologyCard(
   selectedServerName: String?,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   val statusColors = LocalAetherStatusColors.current
   val aetherActive =
     telemetry.stage == TunnelStage.AETHER_CONNECTED ||
@@ -284,6 +281,7 @@ fun ChainTopologyCard(
       telemetry.stage == TunnelStage.OPENVPN_CONNECTED
   val ovpnActive = telemetry.stage == TunnelStage.OPENVPN_CONNECTED
   val ovpnEnabled = telemetry.openVpnMode != OpenVpnChainMode.OFF
+  val torActive = telemetry.torChainMode != TorChainMode.OFF
 
   Card(
     modifier = modifier.fillMaxWidth(),
@@ -300,13 +298,13 @@ fun ChainTopologyCard(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-          text = "MULTI-HOP TUNNEL TOPOLOGY",
+          text = strings.topologyTitle,
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (telemetry.killSwitchActive) {
           StatusPill(
-            label = "KILL SWITCH",
+            label = strings.killSwitchBadge,
             color = statusColors.connectionError,
           )
         }
@@ -318,7 +316,7 @@ fun ChainTopologyCard(
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
         TopologyNode(
-          title = "Device",
+          title = strings.nodeDevice,
           subtitle = telemetry.networkType,
           icon = Icons.Filled.Shield,
           color = MaterialTheme.colorScheme.primary,
@@ -332,11 +330,26 @@ fun ChainTopologyCard(
         )
         TopologyNode(
           title = telemetry.activeProtocol.displayName,
-          subtitle = if (aetherActive) "Active" else "Standby",
+          subtitle = if (aetherActive) strings.nodeActive else strings.nodeStandby,
           icon = Icons.Filled.Lock,
           color = if (aetherActive) statusColors.aetherConnected else statusColors.openVpnDisconnected,
           modifier = Modifier.weight(1f),
         )
+        if (torActive) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+          )
+          TopologyNode(
+            title = "Tor",
+            subtitle = strings.torModeLabel(telemetry.torChainMode),
+            icon = Icons.Filled.Hub,
+            color = if (aetherActive) MaterialTheme.colorScheme.secondary else statusColors.openVpnDisconnected,
+            modifier = Modifier.weight(1f),
+          )
+        }
         Icon(
           imageVector = Icons.AutoMirrored.Filled.ArrowForward,
           contentDescription = null,
@@ -344,10 +357,10 @@ fun ChainTopologyCard(
           modifier = Modifier.size(16.dp),
         )
         TopologyNode(
-          title = if (ovpnEnabled) "OpenVPN" else "Direct Exit",
+          title = if (ovpnEnabled) strings.nodeOpenVpn else strings.nodeDirectExit,
           subtitle =
-            if (!ovpnEnabled) "Bypassed"
-            else selectedServerName ?: "No Server",
+            if (!ovpnEnabled) strings.nodeBypassed
+            else selectedServerName ?: strings.nodeNoServer,
           icon = Icons.Filled.Public,
           color =
             when {
@@ -442,6 +455,93 @@ fun MetricTile(
 }
 
 @Composable
+fun SpeedSparklineCard(
+  samples: List<SpeedSample>,
+  title: String,
+  downloadLabel: String,
+  uploadLabel: String,
+  modifier: Modifier = Modifier,
+) {
+  val dlColor = MaterialTheme.colorScheme.primary
+  val ulColor = MaterialTheme.colorScheme.secondary
+  val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+
+  Card(
+    modifier = modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Column(
+      modifier = Modifier.padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dlColor))
+            Text(text = downloadLabel, style = MaterialTheme.typography.labelSmall, color = dlColor)
+          }
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(ulColor))
+            Text(text = uploadLabel, style = MaterialTheme.typography.labelSmall, color = ulColor)
+          }
+        }
+      }
+
+      Canvas(
+        modifier = Modifier.fillMaxWidth().height(72.dp),
+      ) {
+        val w = size.width
+        val h = size.height
+        val midY = h / 2f
+        drawLine(gridColor, Offset(0f, midY), Offset(w, midY), strokeWidth = 1.dp.toPx())
+        drawLine(gridColor, Offset(0f, h - 1.dp.toPx()), Offset(w, h - 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+
+        if (samples.size >= 2) {
+          val maxVal =
+            samples.maxOf { maxOf(it.downloadBps, it.uploadBps) }.coerceAtLeast(1024L).toFloat()
+          val stepX = w / (samples.size - 1).coerceAtLeast(1)
+
+          val dlPath = Path()
+          val ulPath = Path()
+          samples.forEachIndexed { idx, s ->
+            val x = idx * stepX
+            val dlY = h - (s.downloadBps / maxVal) * (h - 6.dp.toPx()) - 3.dp.toPx()
+            val ulY = h - (s.uploadBps / maxVal) * (h - 6.dp.toPx()) - 3.dp.toPx()
+            if (idx == 0) {
+              dlPath.moveTo(x, dlY)
+              ulPath.moveTo(x, ulY)
+            } else {
+              dlPath.lineTo(x, dlY)
+              ulPath.lineTo(x, ulY)
+            }
+          }
+          drawPath(
+            path = ulPath,
+            color = ulColor,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+          )
+          drawPath(
+            path = dlPath,
+            color = dlColor,
+            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
 fun IpVerificationCard(
   verification: IpVerificationResult?,
   currentIp: String,
@@ -450,6 +550,7 @@ fun IpVerificationCard(
   onVerifyClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   val statusColors = LocalAetherStatusColors.current
   Card(
     modifier = modifier.fillMaxWidth(),
@@ -468,15 +569,18 @@ fun IpVerificationCard(
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.weight(1f),
         ) {
           Icon(
             imageVector = Icons.Filled.VerifiedUser,
-            contentDescription = "IP Verification",
+            contentDescription = strings.ipVerificationTitle,
             tint = MaterialTheme.colorScheme.primary,
           )
           Text(
-            text = "Exit IP & Leak Verification",
+            text = strings.ipVerificationTitle,
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
         Button(
@@ -493,7 +597,7 @@ fun IpVerificationCard(
             )
             Spacer(modifier = Modifier.width(6.dp))
           }
-          Text("Verify")
+          Text(strings.verifyAction)
         }
       }
 
@@ -503,7 +607,7 @@ fun IpVerificationCard(
       ) {
         Column {
           Text(
-            text = "Public Exit IP",
+            text = strings.publicExitIpLabel,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -515,7 +619,7 @@ fun IpVerificationCard(
         }
         Column(horizontalAlignment = Alignment.End) {
           Text(
-            text = "Country / Region",
+            text = strings.countryRegionLabel,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -533,14 +637,14 @@ fun IpVerificationCard(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           LeakBadge(
-            text = if (verification.dnsLeakDetected) "DNS Leak!" else "DNS Protected",
+            text = if (verification.dnsLeakDetected) strings.dnsLeakDetected else strings.dnsProtected,
             ok = !verification.dnsLeakDetected,
             okColor = statusColors.openVpnConnected,
             errColor = statusColors.connectionError,
             modifier = Modifier.weight(1f),
           )
           LeakBadge(
-            text = if (verification.ipv6LeakDetected) "IPv6 Leak!" else "IPv6 Protected",
+            text = if (verification.ipv6LeakDetected) strings.ipv6LeakDetected else strings.ipv6Protected,
             ok = !verification.ipv6LeakDetected,
             okColor = statusColors.openVpnConnected,
             errColor = statusColors.connectionError,
@@ -559,7 +663,7 @@ fun IpVerificationCard(
               modifier = Modifier.size(16.dp),
             )
             Text(
-              text = "Exit IP matches selected OpenVPN server",
+              text = strings.exitIpMatchesOvpn,
               style = MaterialTheme.typography.bodyMedium,
               color = statusColors.openVpnConnected,
             )

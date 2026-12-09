@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AetherST OVPN</string>
+    <string name="vpn_notification_channel_name">وضعیت تونل AetherST</string>
+    <string name="vpn_notification_channel_desc">اعلان دائمی برای وضعیت تونل AetherST و زنجیره OpenVPN</string>
+    <string name="nav_dashboard">داشبورد</string>
+    <string name="nav_openvpn">اوپن‌وی‌پی‌ان</string>
+    <string name="nav_scanner">اسکنر</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="action_connect">اتصال</string>
+    <string name="action_disconnect">قطع اتصال</string>
+    <string name="action_import_ovpn">افزودن فایل .ovpn</string>
+    <string name="action_add_url">افزودن لینک</string>
+    <string name="action_add_manual">تنظیم دستی</string>
+    <string name="action_verify_ip">بررسی آی‌پی و نشت</string>
+    <string name="attribution_notice">پیاده‌سازی مستقل با الهام از معماری پروژه متن‌باز immaghzbad/AetherST و جایگزینی زنجیره Psiphon با OpenVPN Chain.</string>
+</resources>

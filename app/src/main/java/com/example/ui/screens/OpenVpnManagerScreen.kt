@@ -7,12 +7,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,14 +58,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.OpenVpnProfile
 import com.example.model.OpenVpnProtocol
 import com.example.model.TunnelStage
 import com.example.ui.AetherUiState
 import com.example.ui.components.StatusPill
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalAetherStatusColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OpenVpnManagerScreen(
   state: AetherUiState,
@@ -91,6 +95,7 @@ fun OpenVpnManagerScreen(
   onDeleteProfile: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   val context = LocalContext.current
   var showUrlDialog by remember { mutableStateOf(false) }
   var showManualDialog by remember { mutableStateOf(false) }
@@ -133,45 +138,46 @@ fun OpenVpnManagerScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Text(
-          text = "OpenVPN Chain Profiles",
+          text = strings.openVpnProfilesTitle,
           style = MaterialTheme.typography.headlineSmall,
         )
         Text(
-          text = "Import .ovpn configurations, fetch verified HTTPS profile URLs, or enter custom OpenVPN credentials.",
+          text = strings.openVpnProfilesSubtitle,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Row(
+        FlowRow(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Button(
             onClick = { ovpnPicker.launch(arrayOf("*/*")) },
-            modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("import_ovpn_button"),
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("import_ovpn_button"),
           ) {
             Icon(Icons.Filled.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Import .ovpn")
+            Text(strings.importOvpnButton, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
           OutlinedButton(
             onClick = { showUrlDialog = true },
-            modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("add_url_button"),
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("add_url_button"),
           ) {
             Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Add URL")
+            Text(strings.addUrlButton, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
           OutlinedButton(
             onClick = {
               editingProfile = null
               showManualDialog = true
             },
-            modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("add_manual_button"),
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("add_manual_button"),
           ) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Manual")
+            Text(strings.manualButton, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
       }
@@ -196,11 +202,11 @@ fun OpenVpnManagerScreen(
               modifier = Modifier.size(44.dp),
             )
             Text(
-              text = "No OpenVPN Profiles Yet",
+              text = strings.emptyProfilesTitle,
               style = MaterialTheme.typography.titleLarge,
             )
             Text(
-              text = "Import an .ovpn file from device storage, paste a direct HTTPS configuration URL, or add server details manually.",
+              text = strings.emptyProfilesBody,
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -277,6 +283,7 @@ fun OpenVpnManagerScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OpenVpnProfileCard(
   profile: OpenVpnProfile,
@@ -294,6 +301,7 @@ private fun OpenVpnProfileCard(
   onDelete: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   val statusColors = LocalAetherStatusColors.current
   val borderColor =
     when {
@@ -328,8 +336,8 @@ private fun OpenVpnProfileCard(
         StatusPill(
           label =
             when {
-              isConnected -> "CONNECTED"
-              isSelected -> "SELECTED"
+              isConnected -> strings.statusConnected
+              isSelected -> strings.statusSelected
               else -> profile.sourceType.name
             },
           color =
@@ -344,18 +352,18 @@ private fun OpenVpnProfileCard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         Text(
-          text = "IP: ${profile.resolvedIp ?: "Unresolved"}",
+          text = "${strings.labelIp}: ${profile.resolvedIp ?: "—"}",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-          text = "Latency: ${profile.lastLatencyMs?.let { "${it}ms" } ?: "—"}",
+          text = "${strings.labelLatency}: ${profile.lastLatencyMs?.let { "${it}ms" } ?: "—"}",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         profile.detectedCountry?.let { country ->
           Text(
-            text = "Loc: $country",
+            text = "${strings.labelLocation}: $country",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -370,10 +378,10 @@ private fun OpenVpnProfileCard(
         )
       }
 
-      Row(
+      FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Button(
           onClick = onConnectOrDisconnect,
@@ -385,7 +393,7 @@ private fun OpenVpnProfileCard(
             modifier = Modifier.size(16.dp),
           )
           Spacer(modifier = Modifier.width(4.dp))
-          Text(if (isConnected) "Disconnect" else "Connect")
+          Text(if (isConnected) strings.disconnect else strings.connect)
         }
 
         OutlinedButton(
@@ -399,24 +407,22 @@ private fun OpenVpnProfileCard(
             Icon(Icons.Filled.NetworkCheck, contentDescription = null, modifier = Modifier.size(16.dp))
           }
           Spacer(modifier = Modifier.width(4.dp))
-          Text("Test")
+          Text(strings.testButton)
         }
-
-        Spacer(modifier = Modifier.weight(1f))
 
         IconButton(onClick = { onAttachCert("ca") }, modifier = Modifier.minimumInteractiveComponentSize()) {
-          Icon(Icons.Filled.AttachFile, contentDescription = "Attach CA Certificate")
+          Icon(Icons.Filled.AttachFile, contentDescription = strings.attachCaCd)
         }
         IconButton(onClick = onEdit, modifier = Modifier.minimumInteractiveComponentSize()) {
-          Icon(Icons.Filled.Edit, contentDescription = "Edit Server")
+          Icon(Icons.Filled.Edit, contentDescription = strings.editServerCd)
         }
         IconButton(onClick = onRename, modifier = Modifier.minimumInteractiveComponentSize()) {
-          Icon(Icons.Filled.DriveFileRenameOutline, contentDescription = "Rename Server")
+          Icon(Icons.Filled.DriveFileRenameOutline, contentDescription = strings.renameServerCd)
         }
         IconButton(onClick = onDelete, modifier = Modifier.minimumInteractiveComponentSize()) {
           Icon(
             Icons.Filled.Delete,
-            contentDescription = "Delete Server",
+            contentDescription = strings.deleteServerCd,
             tint = MaterialTheme.colorScheme.error,
           )
         }
@@ -431,25 +437,26 @@ private fun AddUrlDialog(
   onDismiss: () -> Unit,
   onConfirm: (name: String, url: String) -> Unit,
 ) {
+  val strings = LocalAppStrings.current
   var name by remember { mutableStateOf("") }
   var url by remember { mutableStateOf("https://") }
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Add OpenVPN Config URL") },
+    title = { Text(strings.addUrlDialogTitle) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },
-          label = { Text("Profile Name (Optional)") },
+          label = { Text(strings.profileNameOptional) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
           value = url,
           onValueChange = { url = it },
-          label = { Text("HTTPS .ovpn URL") },
+          label = { Text(strings.httpsOvpnUrlLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("ovpn_url_input"),
         )
@@ -460,11 +467,11 @@ private fun AddUrlDialog(
         onClick = { onConfirm(name, url) },
         enabled = !isLoading && url.startsWith("https://"),
       ) {
-        Text("Download & Save")
+        Text(strings.downloadSaveButton)
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(strings.cancelButton) }
     },
   )
 }
@@ -485,6 +492,7 @@ private fun ManualProfileDialog(
     keyPem: String,
   ) -> Unit,
 ) {
+  val strings = LocalAppStrings.current
   var name by remember { mutableStateOf(existing?.name ?: "") }
   var host by remember { mutableStateOf(existing?.host ?: "") }
   var port by remember { mutableStateOf(existing?.port?.toString() ?: "1194") }
@@ -497,7 +505,7 @@ private fun ManualProfileDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(if (existing == null) "Manual OpenVPN Server" else "Edit OpenVPN Server") },
+    title = { Text(if (existing == null) strings.manualDialogTitle else strings.editDialogTitle) },
     text = {
       Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -506,21 +514,21 @@ private fun ManualProfileDialog(
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },
-          label = { Text("Server Label") },
+          label = { Text(strings.serverLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
           value = host,
           onValueChange = { host = it },
-          label = { Text("Server Address / Hostname") },
+          label = { Text(strings.serverAddressLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("manual_host_input"),
         )
         OutlinedTextField(
           value = port,
           onValueChange = { port = it.filter { ch -> ch.isDigit() } },
-          label = { Text("Port") },
+          label = { Text(strings.portLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -536,14 +544,14 @@ private fun ManualProfileDialog(
         OutlinedTextField(
           value = username,
           onValueChange = { username = it },
-          label = { Text("Username (Optional)") },
+          label = { Text(strings.usernameOptional) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
           value = password,
           onValueChange = { password = it },
-          label = { Text("Password (Optional)") },
+          label = { Text(strings.passwordOptional) },
           visualTransformation = PasswordVisualTransformation(),
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
@@ -551,21 +559,21 @@ private fun ManualProfileDialog(
         OutlinedTextField(
           value = caCertPem,
           onValueChange = { caCertPem = it },
-          label = { Text("CA Certificate PEM (Optional)") },
+          label = { Text(strings.caCertPemOptional) },
           maxLines = 4,
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
           value = clientCertPem,
           onValueChange = { clientCertPem = it },
-          label = { Text("Client Certificate PEM (Optional)") },
+          label = { Text(strings.clientCertPemOptional) },
           maxLines = 3,
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
           value = clientKeyPem,
           onValueChange = { clientKeyPem = it },
-          label = { Text("Client Private Key PEM (Optional)") },
+          label = { Text(strings.clientKeyPemOptional) },
           maxLines = 3,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -578,11 +586,11 @@ private fun ManualProfileDialog(
         },
         enabled = host.isNotBlank(),
       ) {
-        Text("Save")
+        Text(strings.saveButton)
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(strings.cancelButton) }
     },
   )
 }
@@ -593,24 +601,25 @@ private fun RenameProfileDialog(
   onDismiss: () -> Unit,
   onConfirm: (String) -> Unit,
 ) {
+  val strings = LocalAppStrings.current
   var name by remember { mutableStateOf(currentName) }
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Rename Server") },
+    title = { Text(strings.renameDialogTitle) },
     text = {
       OutlinedTextField(
         value = name,
         onValueChange = { name = it },
-        label = { Text("Server Name") },
+        label = { Text(strings.serverNameLabel) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
       )
     },
     confirmButton = {
-      Button(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text("Rename") }
+      Button(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(strings.renameButton) }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text("Cancel") }
+      TextButton(onClick = onDismiss) { Text(strings.cancelButton) }
     },
   )
 }

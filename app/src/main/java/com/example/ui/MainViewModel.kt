@@ -2,6 +2,8 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.aether.EndpointScanner
@@ -9,6 +11,8 @@ import com.example.data.AetherRepository
 import com.example.model.AetherEndpoint
 import com.example.model.AetherProtocol
 import com.example.model.AetherSettings
+import com.example.model.AppLanguage
+import com.example.model.InstalledAppInfo
 import com.example.model.OpenVpnChainMode
 import com.example.model.OpenVpnProfile
 import com.example.model.OpenVpnProfileSource
@@ -20,6 +24,7 @@ import com.example.security.SecureUrlDownloader
 import com.example.vpn.IpLeakVerifier
 import com.example.vpn.TunnelController
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,12 +32,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class AetherUiState(
   val telemetry: TunnelTelemetry = TunnelTelemetry(),
   val settings: AetherSettings = AetherSettings(),
   val profiles: List<OpenVpnProfile> = emptyList(),
   val endpoints: List<AetherEndpoint> = EndpointScanner.defaultEndpoints(),
+  val installedApps: List<InstalledAppInfo> = emptyList(),
   val isScanningEndpoints: Boolean = false,
   val isVerifyingIp: Boolean = false,
   val isImportingUrl: Boolean = false,
@@ -59,6 +66,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   private val ipVerifier = IpLeakVerifier()
 
   private data class TransientFlags(
+    val installedApps: List<InstalledAppInfo> = emptyList(),
     val isScanningEndpoints: Boolean = false,
     val isVerifyingIp: Boolean = false,
     val isImportingUrl: Boolean = false,
@@ -68,6 +76,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   )
 
   private val transient = MutableStateFlow(TransientFlags())
+
+  init {
+    loadInstalledApps()
+  }
 
   val uiState: StateFlow<AetherUiState> =
     combine(
@@ -82,6 +94,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings = settings,
         profiles = profiles,
         endpoints = endpoints,
+        installedApps = flags.installedApps,
         isScanningEndpoints = flags.isScanningEndpoints,
         isVerifyingIp = flags.isVerifyingIp,
         isImportingUrl = flags.isImportingUrl,
@@ -94,6 +107,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
       started = SharingStarted.WhileSubscribed(5_000),
       initialValue = AetherUiState(),
     )
+
+  fun loadInstalledApps() {
+    viewModelScope.launch {
+      val apps =
+        withContext(Dispatchers.IO) {
+          runCatching {
+            val pm = getApplication<Application>().packageManager
+            val myPkg = getApplication<Application>().packageName
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+              .mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                if (pkg == myPkg) return@mapNotNull null
+                val label = info.loadLabel(pm)?.toString()?.trim().orEmpty().ifEmpty { pkg }
+                InstalledAppInfo(packageName = pkg, label = label)
+              }
+              .distinctBy { it.packageName }
+              .sortedBy { it.label.lowercase() }
+          }.getOrDefault(emptyList())
+        }
+      transient.update { it.copy(installedApps = apps) }
+    }
+  }
+
+  fun selectLanguage(language: AppLanguage) {
+    viewModelScope.launch {
+      repository.saveSettings(uiState.value.settings.copy(language = language))
+    }
+  }
 
   fun startTunnel(context: Context) {
     val state = uiState.value

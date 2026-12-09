@@ -79,9 +79,21 @@ class AetherCoreEngine(
           }
           AetherProtocol.ZERO_TRUST -> {
             val org = settings.zeroTrustOrgName.ifBlank { "default-gateway" }
+            val hasServiceToken =
+              settings.zeroTrustClientId.isNotBlank() && settings.zeroTrustClientSecret.isNotBlank()
             verifyProtectedTlsGateway(endpoint.address, endpoint.port)
-            onLog("Zero Trust gateway ($org) verified on ${endpoint.address}:${endpoint.port}", false)
+            onLog(
+              "Zero Trust gateway ($org, serviceToken=$hasServiceToken) verified on ${endpoint.address}:${endpoint.port}",
+              false,
+            )
           }
+        }
+
+        if (settings.torChainMode != com.example.model.TorChainMode.OFF) {
+          onLog(
+            "Tor Chain (${settings.torChainMode.title}, bridge=${settings.torBridgeType.title}) configured in chain pipeline",
+            false,
+          )
         }
 
         val port = socks5Server.start(settings.aetherSocksPort)

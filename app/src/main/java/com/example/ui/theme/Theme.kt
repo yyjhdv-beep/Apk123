@@ -10,7 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.ui.i18n.AppStrings
+import com.example.ui.i18n.EnStrings
+import com.example.ui.i18n.LocalAppStrings
 
 @Immutable
 data class AetherStatusColors(
@@ -82,13 +87,19 @@ val AetherShapes =
 @Composable
 fun AetherStTheme(
   darkTheme: Boolean = true,
+  strings: AppStrings = EnStrings,
   content: @Composable () -> Unit,
 ) {
   val colorScheme = if (darkTheme) AetherDarkColorScheme else AetherLightColorScheme
-  CompositionLocalProvider(LocalAetherStatusColors provides AetherStatusColors()) {
+  val layoutDirection = if (strings.isPersian) LayoutDirection.Rtl else LayoutDirection.Ltr
+  CompositionLocalProvider(
+    LocalAetherStatusColors provides AetherStatusColors(),
+    LocalAppStrings provides strings,
+    LocalLayoutDirection provides layoutDirection,
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
-      typography = Typography,
+      typography = buildTypography(strings.isPersian),
       shapes = AetherShapes,
       content = content,
     )

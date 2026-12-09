@@ -21,6 +21,8 @@ import com.example.model.AetherEndpoint
 import com.example.model.AetherSettings
 import com.example.model.OpenVpnChainMode
 import com.example.model.OpenVpnProfile
+import com.example.model.SpeedSample
+import com.example.model.SplitTunnelMode
 import com.example.model.TunnelStage
 import com.example.openvpn.OpenVpnChainClient
 import java.io.FileInputStream
@@ -161,6 +163,7 @@ class AetherVpnService : VpnService() {
               openVpnStatus = "Waiting for Aether",
               activeProtocol = settings.activeProtocol,
               openVpnMode = settings.openVpnMode,
+              torChainMode = settings.torChainMode,
               activeEndpoint = endpoint,
               selectedOpenVpnProfile = openVpnProfile,
               errorMessage = null,
@@ -175,6 +178,7 @@ class AetherVpnService : VpnService() {
               openVpnStatus = if (chainRequired) "Pending" else "Disabled (OFF)",
               activeProtocol = settings.activeProtocol,
               openVpnMode = settings.openVpnMode,
+              torChainMode = settings.torChainMode,
               activeEndpoint = endpoint,
               selectedOpenVpnProfile = openVpnProfile,
               errorMessage = null,
@@ -211,7 +215,7 @@ class AetherVpnService : VpnService() {
             prefix = 24,
             dnsServers = listOf(settings.customDnsPrimary, settings.customDnsSecondary),
             mtu = 1420,
-            ipv6LeakProtection = settings.ipv6LeakProtection,
+            settings = settings,
           )
           if (tun == null) {
             handleStartupFailure(settings, "Unable to establish Android VpnService TUN interface.")
@@ -274,7 +278,7 @@ class AetherVpnService : VpnService() {
             prefix = sessionParams.subnetPrefix,
             dnsServers = sessionParams.dnsServers,
             mtu = sessionParams.mtu,
-            ipv6LeakProtection = settings.ipv6LeakProtection,
+            settings = settings,
           )
         if (tun == null) {
           handleStartupFailure(settings, "Failed to establish TUN interface for OpenVPN Chain.")
@@ -331,7 +335,7 @@ class AetherVpnService : VpnService() {
     prefix: Int,
     dnsServers: List<String>,
     mtu: Int,
-    ipv6LeakProtection: Boolean,
+    settings: AetherSettings,
   ): ParcelFileDescriptor? {
     val builder =
       Builder()
@@ -339,15 +343,29 @@ class AetherVpnService : VpnService() {
         .setMtu(mtu)
         .addAddress(localIp, prefix)
         .addRoute("0.0.0.0", 0)
-        // Exclude this app's own protected outer sockets from looping through TUN;
-        // loopback (127.0.0.1) never traverses TUN.
         .apply {
-          try {
-            addDisallowedApplication(packageName)
-          } catch (_: Throwable) {}
+          when (settings.splitTunnelMode) {
+            SplitTunnelMode.ONLY_SELECTED -> {
+              val targets = settings.splitTunnelPackages.filter { it != packageName }
+              if (targets.isNotEmpty()) {
+                targets.forEach { pkg -> runCatching { addAllowedApplication(pkg) } }
+              } else {
+                runCatching { addDisallowedApplication(packageName) }
+              }
+            }
+            SplitTunnelMode.BYPASS_SELECTED -> {
+              runCatching { addDisallowedApplication(packageName) }
+              settings.splitTunnelPackages.forEach { pkg ->
+                runCatching { addDisallowedApplication(pkg) }
+              }
+            }
+            SplitTunnelMode.DISABLED -> {
+              runCatching { addDisallowedApplication(packageName) }
+            }
+          }
         }
 
-    if (ipv6LeakProtection) {
+    if (settings.ipv6LeakProtection) {
       // Capture IPv6 traffic into the TUN interface so zero IPv6 packets escape over the ISP interface
       builder.addAddress("fd00:88::2", 64)
       builder.addRoute("::", 0)
@@ -441,11 +459,13 @@ class AetherVpnService : VpnService() {
           lastRx = curRx
           lastTx = curTx
           TunnelController.updateTelemetry {
+            val nextHistory = (it.speedHistory + SpeedSample(downBps, upBps)).takeLast(30)
             it.copy(
               downloadBps = downBps,
               uploadBps = upBps,
               totalDownloadBytes = curRx,
               totalUploadBytes = curTx,
+              speedHistory = nextHistory,
             )
           }
         }
@@ -478,6 +498,7 @@ class AetherVpnService : VpnService() {
         connectedSinceEpochMs = null,
         downloadBps = 0L,
         uploadBps = 0L,
+        speedHistory = emptyList(),
         currentPublicIp = "—",
         currentCountry = "—",
         ipVerification = null,

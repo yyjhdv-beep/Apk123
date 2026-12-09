@@ -3,6 +3,13 @@ package com.example.model
 import kotlinx.serialization.Serializable
 
 @Serializable
+enum class AppLanguage(val code: String, val nativeLabel: String) {
+  SYSTEM("system", "System / خودکار"),
+  ENGLISH("en", "English"),
+  PERSIAN("fa", "فارسی"),
+}
+
+@Serializable
 enum class AetherProtocol(
   val displayName: String,
   val subtitle: String,
@@ -51,6 +58,29 @@ enum class OpenVpnChainMode(
     title = "MANUAL",
     description = "Manually choose an OpenVPN exit server before connecting",
   ),
+}
+
+@Serializable
+enum class TorChainMode(val title: String) {
+  OFF("OFF"),
+  TOR_INSIDE_TUNNEL("Tor-inside-tunnel"),
+  TUNNEL_THROUGH_TOR("Tunnel-through-Tor"),
+  TOR_ONLY("Tor-only"),
+}
+
+@Serializable
+enum class TorBridgeType(val title: String) {
+  NONE("Direct"),
+  OBFS4("BridgeDB obfs4"),
+  SNOWFLAKE("Snowflake"),
+  CUSTOM("Custom Bridges"),
+}
+
+@Serializable
+enum class SplitTunnelMode(val title: String) {
+  DISABLED("Disabled (All Apps)"),
+  BYPASS_SELECTED("Bypass Selected Apps"),
+  ONLY_SELECTED("Only Selected Apps"),
 }
 
 @Serializable
@@ -153,6 +183,7 @@ data class IpVerificationResult(
 
 @Serializable
 data class AetherSettings(
+  val language: AppLanguage = AppLanguage.SYSTEM,
   val activeProtocol: AetherProtocol = AetherProtocol.MASQUE,
   val openVpnMode: OpenVpnChainMode = OpenVpnChainMode.AUTO,
   val selectedOpenVpnProfileId: String? = null,
@@ -161,6 +192,13 @@ data class AetherSettings(
   val wireGuardPeerPublicKey: String = "",
   val wireGuardInterfaceAddress: String = "172.16.0.2/32",
   val zeroTrustOrgName: String = "",
+  val zeroTrustClientId: String = "",
+  val zeroTrustClientSecret: String = "",
+  val torChainMode: TorChainMode = TorChainMode.OFF,
+  val torBridgeType: TorBridgeType = TorBridgeType.OBFS4,
+  val torCustomBridges: String = "",
+  val splitTunnelMode: SplitTunnelMode = SplitTunnelMode.DISABLED,
+  val splitTunnelPackages: Set<String> = emptySet(),
   val dnsLeakProtection: Boolean = true,
   val ipv6LeakProtection: Boolean = true,
   val autoReconnectOnNetworkChange: Boolean = true,
@@ -168,6 +206,16 @@ data class AetherSettings(
   val customDnsSecondary: String = "9.9.9.9",
   val aetherSocksPort: Int = 10808,
   val darkTheme: Boolean = true,
+)
+
+data class InstalledAppInfo(
+  val packageName: String,
+  val label: String,
+)
+
+data class SpeedSample(
+  val downloadBps: Long,
+  val uploadBps: Long,
 )
 
 data class LogEntry(
@@ -183,6 +231,7 @@ data class TunnelTelemetry(
   val openVpnStatus: String = "Disconnected",
   val activeProtocol: AetherProtocol = AetherProtocol.MASQUE,
   val openVpnMode: OpenVpnChainMode = OpenVpnChainMode.AUTO,
+  val torChainMode: TorChainMode = TorChainMode.OFF,
   val selectedOpenVpnProfile: OpenVpnProfile? = null,
   val activeEndpoint: AetherEndpoint? = null,
   val currentPublicIp: String = "—",
@@ -192,6 +241,7 @@ data class TunnelTelemetry(
   val uploadBps: Long = 0L,
   val totalDownloadBytes: Long = 0L,
   val totalUploadBytes: Long = 0L,
+  val speedHistory: List<SpeedSample> = emptyList(),
   val latencyMs: Long? = null,
   val killSwitchActive: Boolean = false,
   val networkType: String = "System Default",

@@ -39,8 +39,10 @@ import com.example.ui.AetherUiState
 import com.example.ui.components.ChainTopologyCard
 import com.example.ui.components.IpVerificationCard
 import com.example.ui.components.MetricTile
+import com.example.ui.components.SpeedSparklineCard
 import com.example.ui.components.TunnelPowerHero
 import com.example.ui.components.statusColorForStage
+import com.example.ui.i18n.LocalAppStrings
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -55,6 +57,7 @@ fun DashboardScreen(
   onOpenOpenVpnTab: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   val telemetry = state.telemetry
   val selectedProfile = state.selectedOpenVpnProfile
 
@@ -119,24 +122,31 @@ fun DashboardScreen(
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           MetricTile(
-            label = "DURATION",
+            label = strings.metricDuration,
             value = durationText,
             accent = statusColorForStage(telemetry.stage),
             modifier = Modifier.weight(1f),
           )
           MetricTile(
-            label = "DOWNLOAD",
+            label = strings.metricDownload,
             value = formatSpeed(telemetry.downloadBps),
             accent = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
           )
           MetricTile(
-            label = "UPLOAD",
+            label = strings.metricUpload,
             value = formatSpeed(telemetry.uploadBps),
             accent = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.weight(1f),
           )
         }
+
+        SpeedSparklineCard(
+          samples = telemetry.speedHistory,
+          title = strings.liveTrafficChartTitle,
+          downloadLabel = strings.metricDownload,
+          uploadLabel = strings.metricUpload,
+        )
 
         // Selected OpenVPN Server Summary
         Card(
@@ -150,7 +160,7 @@ fun DashboardScreen(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "SELECTED OPENVPN EXIT SERVER",
+                text = strings.selectedOpenVpnExitTitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -159,7 +169,7 @@ fun DashboardScreen(
                 text =
                   selectedProfile?.let {
                     "${it.name} (${it.host}:${it.port} • ${it.protocol.name})"
-                  } ?: "No OpenVPN profile configured",
+                  } ?: strings.noOpenVpnConfigured,
                 style = MaterialTheme.typography.titleMedium,
               )
             }
@@ -167,7 +177,7 @@ fun DashboardScreen(
               onClick = onOpenOpenVpnTab,
               modifier = Modifier.minimumInteractiveComponentSize().testTag("manage_ovpn_button"),
             ) {
-              Text(if (selectedProfile == null) "Add" else "Manage")
+              Text(if (selectedProfile == null) strings.addAction else strings.manageAction)
             }
           }
         }
@@ -182,7 +192,7 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Text(
-              text = "AETHER CORE TRANSPORT",
+              text = strings.aetherTransportTitle,
               style = MaterialTheme.typography.labelLarge,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -206,7 +216,7 @@ fun DashboardScreen(
               }
             }
             Text(
-              text = state.settings.activeProtocol.subtitle,
+              text = strings.protocolSubtitle(state.settings.activeProtocol),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -223,7 +233,7 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Text(
-              text = "OPENVPN CHAIN MODE",
+              text = strings.openVpnChainModeTitle,
               style = MaterialTheme.typography.labelLarge,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -247,7 +257,7 @@ fun DashboardScreen(
               }
             }
             Text(
-              text = state.settings.openVpnMode.description,
+              text = strings.chainModeDesc(state.settings.openVpnMode),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -234,4 +234,37 @@ class AetherOpenVpnTest {
       echoThread.join(1000)
     }
   }
+
+  @Test
+  fun appStrings_resolvesEnglishAndPersianRtlCorrectly() {
+    val en = com.example.ui.i18n.resolveStrings(com.example.model.AppLanguage.ENGLISH, "fa")
+    assertFalse(en.isPersian)
+    assertEquals("Dashboard", en.navDashboard)
+
+    val fa = com.example.ui.i18n.resolveStrings(com.example.model.AppLanguage.PERSIAN, "en")
+    assertTrue(fa.isPersian)
+    assertEquals("داشبورد", fa.navDashboard)
+
+    val sysFa = com.example.ui.i18n.resolveStrings(com.example.model.AppLanguage.SYSTEM, "fa-IR")
+    assertTrue(sysFa.isPersian)
+  }
+
+  @Test
+  fun aetherSettings_roundTripsTorSplitTunnelAndZeroTrustFields() {
+    val original =
+      com.example.model.AetherSettings(
+        language = com.example.model.AppLanguage.PERSIAN,
+        torChainMode = com.example.model.TorChainMode.TOR_INSIDE_TUNNEL,
+        torBridgeType = com.example.model.TorBridgeType.OBFS4,
+        splitTunnelMode = com.example.model.SplitTunnelMode.BYPASS_SELECTED,
+        splitTunnelPackages = setOf("com.android.chrome", "org.telegram.messenger"),
+        zeroTrustOrgName = "acme-team",
+        zeroTrustClientId = "cid-123",
+        zeroTrustClientSecret = "sec-456",
+        darkTheme = false,
+      )
+    val json = kotlinx.serialization.json.Json.encodeToString(com.example.model.AetherSettings.serializer(), original)
+    val decoded = kotlinx.serialization.json.Json.decodeFromString(com.example.model.AetherSettings.serializer(), json)
+    assertEquals(original, decoded)
+  }
 }

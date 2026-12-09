@@ -3,6 +3,8 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,8 +45,10 @@ import com.example.model.AetherEndpoint
 import com.example.model.AetherProtocol
 import com.example.ui.AetherUiState
 import com.example.ui.components.StatusPill
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalAetherStatusColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScannerScreen(
   state: AetherUiState,
@@ -53,6 +57,7 @@ fun ScannerScreen(
   onAddCustomEndpoint: (label: String, address: String, port: String, protocol: AetherProtocol) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val strings = LocalAppStrings.current
   var showAddDialog by remember { mutableStateOf(false) }
   val statusColors = LocalAetherStatusColors.current
 
@@ -68,11 +73,11 @@ fun ScannerScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Text(
-          text = "Aether Endpoint Scanner",
+          text = strings.scannerTitle,
           style = MaterialTheme.typography.headlineSmall,
         )
         Text(
-          text = "Live TCP/TLS and HTTP data-plane validation for MASQUE, WireGuard, Gool, and Zero Trust gateways.",
+          text = strings.scannerSubtitle,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -92,11 +97,11 @@ fun ScannerScreen(
                 color = MaterialTheme.colorScheme.onPrimary,
               )
               Spacer(modifier = Modifier.width(6.dp))
-              Text("Scanning...")
+              Text(strings.scanningLabel)
             } else {
               Icon(Icons.Filled.Radar, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(modifier = Modifier.width(6.dp))
-              Text("Scan Endpoints")
+              Text(strings.scanEndpointsButton)
             }
           }
           OutlinedButton(
@@ -105,7 +110,7 @@ fun ScannerScreen(
           ) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Custom")
+            Text(strings.customEndpointButton)
           }
         }
       }
@@ -140,9 +145,9 @@ fun ScannerScreen(
             StatusPill(
               label =
                 when {
-                  ep.dataPlaneVerified && ep.latencyMs != null -> "${ep.latencyMs}ms VERIFIED"
-                  ep.lastCheckedEpochMs != null -> "UNREACHABLE"
-                  else -> "UNTESTED"
+                  ep.dataPlaneVerified && ep.latencyMs != null -> "${ep.latencyMs}ms ${strings.endpointVerified}"
+                  ep.lastCheckedEpochMs != null -> strings.endpointUnreachable
+                  else -> strings.endpointUntested
                 },
               color =
                 when {
@@ -165,31 +170,34 @@ fun ScannerScreen(
 
     AlertDialog(
       onDismissRequest = { showAddDialog = false },
-      title = { Text("Add Custom Endpoint") },
+      title = { Text(strings.addCustomEndpointTitle) },
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedTextField(
             value = label,
             onValueChange = { label = it },
-            label = { Text("Label") },
+            label = { Text(strings.labelField) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
           OutlinedTextField(
             value = address,
             onValueChange = { address = it },
-            label = { Text("IP / Hostname") },
+            label = { Text(strings.ipHostnameField) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
           OutlinedTextField(
             value = port,
             onValueChange = { port = it.filter { c -> c.isDigit() } },
-            label = { Text("Port") },
+            label = { Text(strings.portLabel) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
-          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
             AetherProtocol.entries.forEach { p ->
               FilterChip(
                 selected = protocol == p,
@@ -211,11 +219,11 @@ fun ScannerScreen(
           },
           enabled = address.isNotBlank(),
         ) {
-          Text("Probe & Add")
+          Text(strings.probeAddButton)
         }
       },
       dismissButton = {
-        TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+        TextButton(onClick = { showAddDialog = false }) { Text(strings.cancelButton) }
       },
     )
   }
