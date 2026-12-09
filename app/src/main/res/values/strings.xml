@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">AetherST OVPN</string>
+    <string name="vpn_notification_channel_name">AetherST Tunnel Status</string>
+    <string name="vpn_notification_channel_desc">Persistent status for the active AetherST and OpenVPN Chain tunnel</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_openvpn">OpenVPN</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_import_ovpn">Import .ovpn</string>
+    <string name="action_add_url">Add URL</string>
+    <string name="action_add_manual">Manual</string>
+    <string name="action_verify_ip">Verify IP &amp; Leaks</string>
+    <string name="attribution_notice">Independent clean-room implementation inspired by immaghzbad/AetherST architecture, with OpenVPN Chain replacing Psiphon Chain.</string>
+</resources>

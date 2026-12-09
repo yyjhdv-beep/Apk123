@@ -1,0 +1,6 @@
+{
+  "name": "AetherST OVPN",
+  "description": "Multi-protocol VPN client chaining Aether Core (MASQUE, WireGuard, Gool) with a real OpenVPN second-layer tunnel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
